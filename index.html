@@ -2962,6 +2962,45 @@
         /* laptop GIF screen: no blur/scale filter transition, GIF on its own GPU layer (stops edge tearing while zooming) */
         .shot { filter: none; transform: none; transition: opacity 1.1s ease }
         .shot img { will-change: transform; transform: translateZ(0); backface-visibility: hidden }
+
+        /* ===== About me: flip-calendar role widget ===== */
+        .flipcal { width: min(100%, 460px); margin: 8px 0 34px; container-type: inline-size }
+        .flipcal .fc-in { position: relative; aspect-ratio: 3.5 / 1; margin-top: 22px; transform: rotate(-1.8deg); transform-origin: 30% 60% }
+        .fc-plate, .fc-edge, .fc-pg, .fc-face { border-radius: 12px }
+        .fc-plate { position: absolute; inset: 0; transform: translate(2.2cqw, 4cqw); background: #16140f; box-shadow: 0 18px 30px -12px rgba(42, 38, 32, .45) }
+        .fc-edge { position: absolute; inset: 0; background: #fffdf8; border: 1px solid #ddd6c6 }
+        .fc-edge.e1 { transform: translateY(1.2cqw) }
+        .fc-edge.e2 { transform: translateY(2.4cqw); filter: brightness(.985) }
+        .fc-edge.e3 { transform: translateY(3.6cqw); filter: brightness(.97) }
+        .fc-pages { position: absolute; inset: 0; perspective: 1500px; perspective-origin: 50% 0 }
+        .fc-pg { position: absolute; inset: 0; transform-origin: 50% 0; transform-style: preserve-3d }
+        .fc-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden }
+        .fc-front {
+            display: flex; align-items: center; padding: 3cqw 6cqw 0;
+            background: linear-gradient(180deg, #fffefb, #f9f6ef);
+            border: 1px solid #e4ddcd; box-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset
+        }
+        .fc-t { font-weight: 700; font-size: clamp(22px, 8.4cqw, 42px); letter-spacing: -.025em; color: var(--ink); white-space: nowrap; line-height: 1 }
+        .fc-n { position: absolute; right: 3.4cqw; bottom: 2.4cqw; font: 500 clamp(9px, 2.3cqw, 11px)/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .12em; color: var(--muted) }
+        .fc-back { transform: rotateX(180deg); background: linear-gradient(0deg, #f3efe4, #ebe5d6); border: 1px solid #ddd6c6 }
+        .fc-pg.flip { animation: fcFlip .95s cubic-bezier(.5, .05, .25, 1) forwards }
+        .fc-pg.flip .fc-front { box-shadow: 0 16px 24px -10px rgba(0, 0, 0, .35) }
+        @keyframes fcFlip {
+            0%   { transform: rotateX(0) }
+            100% { transform: rotateX(150deg) }
+        }
+        /* fade the faces (not the 3D page itself, which would flatten it and show the mirrored back) */
+        .fc-pg.flip .fc-face { animation: fcFade .95s cubic-bezier(.5, .05, .25, 1) forwards }
+        @keyframes fcFade { 0%, 55% { opacity: 1 } 100% { opacity: 0 } }
+        .fc-rings { position: absolute; left: 0; right: 0; top: -2.8cqw; display: flex; justify-content: space-between; padding: 0 5.5cqw; z-index: 20; pointer-events: none }
+        .fc-rings i {
+            width: 2.1cqw; min-width: 7px; height: 6.4cqw; min-height: 20px; border-radius: 99px;
+            background: linear-gradient(90deg, #fbf9f3, #d9d4c7 55%, #b9b3a4);
+            border: 1px solid rgba(60, 54, 44, .35);
+            box-shadow: 0 3px 5px rgba(0, 0, 0, .28), inset 0 0 0 1.5px rgba(255, 255, 255, .55)
+        }
+        @media (prefers-reduced-motion: reduce) { .fc-pg.flip, .fc-pg.flip .fc-face { animation: none } }
+        @media (max-width: 760px) { .flipcal { margin: 4px 0 30px 6px; width: calc(100% - 14px) } }
     </style>
 </head>
 
@@ -3081,6 +3120,15 @@
                         with <b>12+ months of internship experience</b> across Data Science, Data Analytics and AI/ML. I
                         turn raw data into insight with Power BI, Tableau and ML models, and I build Android apps, IoT
                         systems and AI tools like <b>Venom</b>, my Jarvis-style desktop assistant.</p>
+                    <div class="flipcal rv" id="roleCal" role="img"
+                        aria-label="What I do: Data Analyst, Web Developer, Android Developer, UI/UX Designer">
+                        <div class="fc-in">
+                            <div class="fc-plate"></div>
+                            <div class="fc-edge e3"></div><div class="fc-edge e2"></div><div class="fc-edge e1"></div>
+                            <div class="fc-pages" id="fcPages"></div>
+                            <div class="fc-rings" aria-hidden="true"></div>
+                        </div>
+                    </div>
                     <div class="stt rv">
                         <div><b class="cnt" data-n="12" data-s="+">0</b><span>Months experience</span></div>
                         <div><b class="cnt" data-n="10" data-s="+">0</b><span>Projects</span></div>
@@ -3289,7 +3337,7 @@
         $('scr').appendChild($('screen').content.cloneNode(true));
 
         const term = $('term'), shot = $('shot'), cv = $('cv'), cx = cv.getContext('2d'), W = 1056, H = 696;
-        const TB = '<div class="tb"><i></i><i></i><i></i><span>Terminal</span></div>';
+        const TB = '<div class="tb"><i></i><i></i><i></i><span>zameer — zsh — 80×24</span></div>';
         const PR = '<span class="pr">zameer@portfolio <b>~</b> %</span> ';
         const EMPTY = TB + '<div class="tl"><div>' + PR + '<span class="cur"></span></div></div>';
         const seq = [['c', './welcome.sh'], ['o', 'Oh, you scrolled.Brave.I like you already.'], ['o', 'Brewing coffee ☕ (the real tech stack)…'], ['o', 'Bugs found: 0. Source: trust me, bro.'], ['c', 'open portfolio.app'], ['o', 'Fine, no more stalling.Showtime ✨']];
@@ -3585,6 +3633,48 @@
                     show(d.count);
                 })
                 .catch(() => { clearTimeout(t); fallback(); });
+        })();
+
+        /* ===== About me: flip-calendar roles ===== */
+        (function () {
+            const root = document.getElementById('roleCal'), box = document.getElementById('fcPages');
+            if (!root || !box) return;
+            const roles = ['Data Analyst', 'Web Developer', 'Android Developer', 'UI/UX Designer'], n = roles.length;
+            const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const pad = v => String(v).padStart(2, '0');
+            root.querySelector('.fc-rings').innerHTML = '<i></i>'.repeat(12);
+            const pages = roles.map((r, i) => {
+                const p = document.createElement('div');
+                p.className = 'fc-pg';
+                p.innerHTML = '<div class="fc-face fc-front"><span class="fc-t"></span><small class="fc-n"></small></div><div class="fc-face fc-back"></div>';
+                p.querySelector('.fc-t').textContent = r;
+                p.querySelector('.fc-n').textContent = pad(i + 1) + ' / ' + pad(n);
+                box.appendChild(p);
+                return p;
+            });
+            let cur = 0, busy = false, timer = null;
+            const layout = () => pages.forEach((p, i) => {
+                const d = (i - cur + n) % n;
+                p.style.zIndex = n - d;
+                p.style.visibility = d <= 1 ? 'visible' : 'hidden';
+            });
+            function flip() {
+                if (busy || document.hidden) return;
+                if (calm) { cur = (cur + 1) % n; layout(); return }
+                busy = true;
+                const top = pages[cur];
+                top.classList.add('flip');
+                top.addEventListener('animationend', () => {
+                    top.classList.remove('flip');
+                    cur = (cur + 1) % n; layout(); busy = false;
+                }, { once: true });
+            }
+            layout();
+            const start = () => { if (!timer) timer = setInterval(flip, 2600) };
+            const stop = () => { clearInterval(timer); timer = null };
+            if ('IntersectionObserver' in window) {
+                new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? start() : stop()), { threshold: .3 }).observe(root);
+            } else start();
         })();
     </script>
 </body>
