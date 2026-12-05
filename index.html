@@ -2962,6 +2962,54 @@
         /* laptop GIF screen: no blur/scale filter transition, GIF on its own GPU layer (stops edge tearing while zooming) */
         .shot { filter: none; transform: none; transition: opacity 1.1s ease }
         .shot img { will-change: transform; transform: translateZ(0); backface-visibility: hidden }
+
+        /* ===== About me: flip-calendar role widget ===== */
+        .flipcal { width: min(100%, 460px); margin: 6px 0 30px; container-type: inline-size }
+        .flipcal .fc-in { position: relative; aspect-ratio: 3.5 / 1; margin-top: 22px; transform: rotate(-1.8deg); transform-origin: 30% 60% }
+        .fc-plate, .fc-edge, .fc-pg, .fc-face { border-radius: 12px }
+        .fc-plate { position: absolute; inset: 0; transform: translate(2.2cqw, 4cqw); background: #16140f; box-shadow: 0 18px 30px -12px rgba(42, 38, 32, .45) }
+        .fc-edge { position: absolute; inset: 0; background: #fffdf8; border: 1px solid #ddd6c6 }
+        .fc-edge.e1 { transform: translateY(1.2cqw) }
+        .fc-edge.e2 { transform: translateY(2.4cqw); filter: brightness(.985) }
+        .fc-edge.e3 { transform: translateY(3.6cqw); filter: brightness(.97) }
+        /* 3D stage: the next page waits deep behind the top page, so when the top page swings back up
+           over the spine it stays in front of it and visibly folds away (no fading). */
+        .fc-pages { position: absolute; inset: 0; perspective: 330cqw; perspective-origin: 50% 0; transform-style: preserve-3d }
+        .fc-pg { position: absolute; inset: 0; transform-origin: 50% 0 }
+        .fc-pg[data-d="0"] { transform: none }
+        .fc-pg[data-d="1"] { transform: translateZ(-32cqw) scale(1.097) }
+        .fc-face { position: absolute; inset: 0 }
+        .fc-front {
+            display: flex; align-items: center; padding: 3cqw 6cqw 0;
+            background: linear-gradient(180deg, #fffefb, #f9f6ef);
+            border: 1px solid #e4ddcd; box-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset
+        }
+        .fc-front::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; background: linear-gradient(180deg, rgba(24, 18, 8, 0), rgba(24, 18, 8, .55)) }
+        .fc-t { font-weight: 700; font-size: clamp(22px, 8.4cqw, 42px); letter-spacing: -.025em; color: var(--ink); white-space: nowrap; line-height: 1 }
+        .fc-n { position: absolute; right: 3.4cqw; bottom: 2.4cqw; font: 500 clamp(9px, 2.3cqw, 11px)/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .12em; color: var(--muted) }
+        .fc-pg.flip { animation: fcFlip .85s cubic-bezier(.55, .03, .8, .55) forwards }
+        .fc-pg.flip .fc-front::after { animation: fcShade .85s ease-in forwards }
+        @keyframes fcFlip { from { transform: rotateX(0) } to { transform: rotateX(-90deg) } }
+        @keyframes fcShade { to { opacity: 1 } }
+        .fc-rings { position: absolute; left: 0; right: 0; top: -2.8cqw; display: flex; justify-content: space-between; padding: 0 5.5cqw; z-index: 20; pointer-events: none }
+        .fc-rings i {
+            width: 2.1cqw; min-width: 7px; height: 6.4cqw; min-height: 20px; border-radius: 99px;
+            background: linear-gradient(90deg, #fbf9f3, #d9d4c7 55%, #b9b3a4);
+            border: 1px solid rgba(60, 54, 44, .35);
+            box-shadow: 0 3px 5px rgba(0, 0, 0, .28), inset 0 0 0 1.5px rgba(255, 255, 255, .55)
+        }
+        @media (prefers-reduced-motion: reduce) { .fc-pg.flip, .fc-pg.flip .fc-front::after { animation: none } }
+
+        /* phone: no calendar; the nav pill stays on screen when it opens */
+        @media (max-width: 760px) {
+            .flipcal { display: none }
+            .nav { max-width: calc(100vw - 20px); box-sizing: border-box }
+            .nav.open .nm { display: none }
+            .nav.open .nl { max-width: calc(100vw - 92px); margin-left: 10px; gap: 12px; font-size: 13px; overflow-x: auto; scrollbar-width: none }
+            .nav.open .nl::-webkit-scrollbar { display: none }
+            .nl a { font-size: 13px }
+            .nl .ct { padding: 8px 13px }
+        }
     </style>
 </head>
 
@@ -3076,8 +3124,18 @@
         <section class="sec alt" id="about">
             <div class="two ab">
                 <div>
-                    <h2 class="bb wr">About me</h2>
-                    <p class="rv">Hi, I’m Zameer — a <b>B.Sc. Computer Science</b> student at Bhavan’s College, Mumbai,
+                    <div class="eyebrow rv">About me</div>
+                    <h2 class="bb wr">Hi, I’m Zameer</h2>
+                    <div class="flipcal rv" id="roleCal" role="img"
+                        aria-label="What I do: Data Analyst, Web Developer, Android Developer, UI/UX Designer">
+                        <div class="fc-in">
+                            <div class="fc-plate"></div>
+                            <div class="fc-edge e3"></div><div class="fc-edge e2"></div><div class="fc-edge e1"></div>
+                            <div class="fc-pages" id="fcPages"></div>
+                            <div class="fc-rings" aria-hidden="true"></div>
+                        </div>
+                    </div>
+                    <p class="rv">I’m a <b>B.Sc. Computer Science</b> student at Bhavan’s College, Mumbai,
                         with <b>12+ months of internship experience</b> across Data Science, Data Analytics and AI/ML. I
                         turn raw data into insight with Power BI, Tableau and ML models, and I build Android apps, IoT
                         systems and AI tools like <b>Venom</b>, my Jarvis-style desktop assistant.</p>
@@ -3289,7 +3347,7 @@
         $('scr').appendChild($('screen').content.cloneNode(true));
 
         const term = $('term'), shot = $('shot'), cv = $('cv'), cx = cv.getContext('2d'), W = 1056, H = 696;
-        const TB = '<div class="tb"><i></i><i></i><i></i><span>Terminal</span></div>';
+        const TB = '<div class="tb"><i></i><i></i><i></i><span>zameer — zsh — 80×24</span></div>';
         const PR = '<span class="pr">zameer@portfolio <b>~</b> %</span> ';
         const EMPTY = TB + '<div class="tl"><div>' + PR + '<span class="cur"></span></div></div>';
         const seq = [['c', './welcome.sh'], ['o', 'Oh, you scrolled.Brave.I like you already.'], ['o', 'Brewing coffee ☕ (the real tech stack)…'], ['o', 'Bugs found: 0. Source: trust me, bro.'], ['c', 'open portfolio.app'], ['o', 'Fine, no more stalling.Showtime ✨']];
@@ -3471,10 +3529,12 @@
         const nv = $('nav'), dk = $('dock'), cb = $('cb'), ft = $('contact'), pageEl = $('page');
         /* desktop: opens on mouse hover, closes when the pointer leaves (small delay avoids flicker) */
         let navT;
-        nv.addEventListener('mouseenter', () => { clearTimeout(navT); nv.classList.add('open') });
-        nv.addEventListener('mouseleave', () => { navT = setTimeout(() => nv.classList.remove('open'), 250) });
+        const canHover = matchMedia('(hover: hover) and (pointer: fine)');   // touch phones/tablets: tap only, never the hover handlers
+        nv.addEventListener('mouseenter', () => { if (!canHover.matches) return; clearTimeout(navT); nv.classList.add('open') });
+        nv.addEventListener('mouseleave', () => { if (!canHover.matches) return; navT = setTimeout(() => nv.classList.remove('open'), 250) });
         /* touch screens have no hover, so tap still toggles there */
-        nv.addEventListener('click', e => { if (e.target.closest('a')) nv.classList.remove('open'); else if (matchMedia('(hover: none)').matches) nv.classList.toggle('open') });
+        nv.addEventListener('click', e => { if (e.target.closest('a')) nv.classList.remove('open'); else if (!canHover.matches) nv.classList.toggle('open') });
+        addEventListener('scroll', () => { if (!canHover.matches) nv.classList.remove('open') }, { passive: true });   // tidy: close the menu when a touch user scrolls
         document.addEventListener('click', e => { if (!nv.contains(e.target)) nv.classList.remove('open') });
 
         /* cursor label on cards */
@@ -3585,6 +3645,49 @@
                     show(d.count);
                 })
                 .catch(() => { clearTimeout(t); fallback(); });
+        })();
+
+        /* ===== About me: flip-calendar roles ===== */
+        (function () {
+            const root = document.getElementById('roleCal'), box = document.getElementById('fcPages');
+            if (!root || !box) return;
+            const roles = ['Data Analyst', 'Web Developer', 'Android Developer', 'UI/UX Designer'], n = roles.length;
+            const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const pad = v => String(v).padStart(2, '0');
+            root.querySelector('.fc-rings').innerHTML = '<i></i>'.repeat(12);
+            const pages = roles.map((r, i) => {
+                const p = document.createElement('div');
+                p.className = 'fc-pg';
+                p.innerHTML = '<div class="fc-face fc-front"><span class="fc-t"></span><small class="fc-n"></small></div>';
+                p.querySelector('.fc-t').textContent = r;
+                p.querySelector('.fc-n').textContent = pad(i + 1) + ' / ' + pad(n);
+                box.appendChild(p);
+                return p;
+            });
+            let cur = 0, busy = false, timer = null;
+            const layout = () => pages.forEach((p, i) => {
+                const d = (i - cur + n) % n;
+                p.dataset.d = d;                                   /* 0 = top page, 1 = waiting behind it */
+                p.style.visibility = d <= 1 ? 'visible' : 'hidden';
+            });
+            function flip() {
+                if (busy || document.hidden) return;
+                if (calm) { cur = (cur + 1) % n; layout(); return }
+                busy = true;
+                const top = pages[cur];
+                top.classList.add('flip');
+                top.addEventListener('animationend', e => {
+                    if (e.target !== top) return;
+                    top.classList.remove('flip');
+                    cur = (cur + 1) % n; layout(); busy = false;
+                });
+            }
+            layout();
+            const start = () => { if (!timer) timer = setInterval(flip, 2600) };
+            const stop = () => { clearInterval(timer); timer = null };
+            if ('IntersectionObserver' in window) {
+                new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? start() : stop()), { threshold: .3 }).observe(root);
+            } else start();
         })();
     </script>
 </body>
