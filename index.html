@@ -3020,6 +3020,21 @@
         .nl { transition: max-width var(--nt) var(--ne), opacity var(--nt) ease, margin var(--nt) var(--ne) }
         .nav.open .nl { max-width: min(var(--nlw, 560px), calc(100vw - 92px)) }   /* real content width, so there is no dead time */
         .nav .dts { transition: opacity var(--nt) ease, margin var(--nt) var(--ne), flex-basis var(--nt) var(--ne), width var(--nt) var(--ne) }
+
+        /* ===== cursor particle field (Antigravity-style): sits behind the page content ===== */
+        #agc { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none }
+        main { background: transparent }
+        .qt { background: transparent }
+        .alt, .bn { background: rgba(255, 253, 248, .55) }
+
+        /* ===== intro: let the particle field show through the laptop screen ===== */
+        .stage { background: none }
+        .stage::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+            background: radial-gradient(ellipse at 50% 35%, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, 0) 70%) }
+
+        /* ===== liquid cursor: a gold dot at rest that flows into a rainbow droplet tail when it moves ===== */
+        .dot { display: none !important }
+        #slk { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 10000; pointer-events: none }
     </style>
 </head>
 
@@ -3445,7 +3460,7 @@
                 for (const q of ps) { q.x += q.vx; q.y += q.vy; q.vx *= .992; q.vy -= .008; q.l -= q.d; cx.globalAlpha = Math.max(0, q.l); cx.fillStyle = q.c; cx.fillRect(q.x, q.y, q.r, q.r) }
                 ps = ps.filter(q => q.l > 0); if (!ps.length) cx.clearRect(0, 0, W, H)
             }
-            dx += (mx - dx) * .15; dy += (my - dy) * .15; $('dot').style.transform = `translate(${dx}px,${dy}px)`;
+            dx += (mx - dx) * .15; dy += (my - dy) * .15; 
             requestAnimationFrame(frame)
         }
         document.fonts && document.fonts.ready.then(meas); meas(); cur = tgt; curF = tgtF; curG = tgtG; requestAnimationFrame(frame);
@@ -3700,6 +3715,147 @@
             if ('IntersectionObserver' in window) {
                 new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? start() : stop()), { threshold: .3 }).observe(root);
             } else start();
+        })();
+
+        /* ===== cursor particle field (Antigravity-style) =====
+           A field of tiny dots covers the page. Around the cursor they stretch into coloured dashes that point
+           away from it; the colour sweeps round the cursor like a colour wheel. Drawn on a canvas behind the content. */
+        (function () {
+            if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const cv = document.createElement('canvas'); cv.id = 'agc'; cv.setAttribute('aria-hidden', 'true');
+            document.body.insertBefore(cv, document.body.firstChild);
+            const cx = cv.getContext('2d'); if (!cx) return;
+            const track = document.getElementById('track');
+            const PAL = [[66, 133, 244], [124, 77, 255], [234, 67, 53], [251, 140, 0], [251, 188, 4], [52, 168, 83], [66, 133, 244]];  // blue, violet, red, orange, yellow, green
+            let W = 0, H = 0, hx = [], hy = [], pn = [];
+            let mx = 0, my = 0, sx = 0, sy = 0, str = 0, tstr = 0, seen = false, running = false;
+            const rng = (a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 })(7);
+            const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x) };
+            const hidden = () => false;       // draws everywhere, laptop intro included
+
+            function build() {
+                const dpr = Math.min(2, devicePixelRatio || 1);
+                W = innerWidth; H = innerHeight;
+                cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+                cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                const S = W < 760 ? 34 : 28; hx = []; hy = []; pn = [];
+                for (let y = -S; y < H + S; y += S) for (let x = -S; x < W + S; x += S) { hx.push(x + (rng() - .5) * S * .9); hy.push(y + (rng() - .5) * S * .9); pn.push(rng()) }
+                wake()
+            }
+
+            function draw() {
+                cx.clearRect(0, 0, W, H);
+                if (hidden()) return false;
+                const R = Math.max(240, Math.min(580, W * .3)), r0 = R * .16, r1 = r0 * 2.4, n = hx.length;
+                cx.fillStyle = 'rgba(110,98,78,.32)'; cx.beginPath();
+                const dashes = [];
+                for (let i = 0; i < n; i++) {
+                    const dx = hx[i] - sx, dy = hy[i] - sy, d = Math.hypot(dx, dy);
+                    let f = str * sm(r0, r1, d) * (1 - sm(R * .42, R, d)) * (.62 + .38 * pn[i]);
+                    if (f < .05) cx.rect(hx[i] - .6, hy[i] - .6, 1.2, 1.2); else dashes.push(i, f, dx, dy, d)
+                }
+                cx.fill();
+                cx.lineCap = 'round';
+                for (let k = 0; k < dashes.length; k += 5) {
+                    const i = dashes[k], f = dashes[k + 1], dx = dashes[k + 2], dy = dashes[k + 3], d = dashes[k + 4] || 1;
+                    const ux = dx / d, uy = dy / d, ang = Math.atan2(dy, dx);
+                    const u = ((ang + Math.PI) / (Math.PI * 2)) * (PAL.length - 1), j = Math.min(PAL.length - 2, Math.floor(u)), t = u - j, a = PAL[j], b = PAL[j + 1];
+                    const c = a.map((v, q) => Math.round(v + (b[q] - v) * t));
+                    const push = f * 12, px = hx[i] + ux * push, py = hy[i] + uy * push, hl = .8 + f * 3.6;
+                    cx.strokeStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (.3 + .7 * f).toFixed(2) + ')';
+                    cx.lineWidth = 1 + f * .9;
+                    cx.beginPath(); cx.moveTo(px - ux * hl, py - uy * hl); cx.lineTo(px + ux * hl, py + uy * hl); cx.stroke()
+                }
+                return true
+            }
+
+            function tick() {
+                sx += (mx - sx) * .13; sy += (my - sy) * .13; str += (tstr - str) * .09;
+                const live = draw();
+                const settled = Math.abs(mx - sx) < .15 && Math.abs(my - sy) < .15 && Math.abs(tstr - str) < .004;
+                if (live && !settled) requestAnimationFrame(tick); else running = false
+            }
+            function wake() { if (!running) { running = true; requestAnimationFrame(tick) } }
+
+            const aim = (x, y) => { mx = x; my = y; if (!seen) { sx = x; sy = y; seen = true } tstr = 1; wake() };
+            addEventListener('pointermove', e => aim(e.clientX, e.clientY), { passive: true });
+            addEventListener('touchstart', e => { const t = e.touches[0]; if (t) aim(t.clientX, t.clientY) }, { passive: true });
+            addEventListener('touchmove', e => { const t = e.touches[0]; if (t) aim(t.clientX, t.clientY) }, { passive: true });
+            addEventListener('touchend', () => { tstr = 0; wake() }, { passive: true });
+            document.documentElement.addEventListener('mouseleave', () => { tstr = 0; wake() });
+            addEventListener('scroll', () => { if (!running && !hidden()) wake() }, { passive: true });
+            let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 150) });
+            build()
+        })();
+
+        /* ===== liquid cursor =====
+           At rest it is the same gold dot. When the mouse moves, a chain of points follows it with lag and the
+           union of circles along the chain is filled as one smooth, tapering droplet in the particle colours. */
+        (function () {
+            if (window.matchMedia && matchMedia('(pointer: coarse)').matches) return;
+            const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const cv = document.createElement('canvas'); cv.id = 'slk'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
+            const cx = cv.getContext('2d'); if (!cx) return;
+            const GOLD = [138, 109, 59], PAL = [[66, 133, 244], [124, 77, 255], [234, 67, 53], [251, 140, 0], [251, 188, 4], [52, 168, 83], [66, 133, 244]];
+            const N = 14, GAP = 10, pts = [];
+            let W = 0, H = 0, dpr = 1, tx = 0, ty = 0, seen = false, hot = false, running = false;
+            let ang = 0, m = 0, vis = 0, tvis = 0, R = 7, box = null;
+            const pal = u => { u = ((u % PAL.length) + PAL.length) % (PAL.length - 1); const j = Math.floor(u), t = u - j, a = PAL[j], b = PAL[j + 1]; return a.map((c, q) => c + (b[q] - c) * t) };
+            const mix = (a, b, t) => a.map((c, q) => Math.round(c + (b[q] - c) * t));
+            function size() { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cx.setTransform(dpr, 0, 0, dpr, 0, 0); box = null }
+
+            function tick() {
+                const head = pts[0], px = head.x, py = head.y;
+                head.x += (tx - head.x) * .42; head.y += (ty - head.y) * .42;
+                const dx = head.x - px, dy = head.y - py, v = Math.hypot(dx, dy);
+                if (v > .5) { let d = Math.atan2(dy, dx) - ang; d = Math.atan2(Math.sin(d), Math.cos(d)); ang += d * .2 }
+                m += (Math.min(1, v / 5) - m) * .14; vis += (tvis - vis) * .18;
+                const k = calm ? 1 : .34;
+                let spread = 0;
+                for (let i = 1; i < N; i++) {
+                    const a = pts[i - 1], p = pts[i];
+                    p.x += (a.x - p.x) * k; p.y += (a.y - p.y) * k; p.y += 0;
+                    const ex = p.x - a.x, ey = p.y - a.y, e = Math.hypot(ex, ey);
+                    if (e > GAP) { p.x = a.x + ex / e * GAP; p.y = a.y + ey / e * GAP }
+                    spread = Math.max(spread, Math.hypot(p.x - head.x, p.y - head.y))
+                }
+                R += ((hot ? 10 : 7) * (1 - .14 * m) - R) * .2;
+                draw();
+                const settled = v < .04 && spread < .4 && m < .01 && Math.abs(tvis - vis) < .01 && Math.abs(R - (hot ? 10 : 7)) < .05;
+                if (!settled) requestAnimationFrame(tick); else running = false
+            }
+
+            function draw() {
+                if (box) cx.clearRect(box[0], box[1], box[2], box[3]);
+                if (vis < .01) { box = null; return }
+                const head = pts[0], tail = pts[N - 1];
+                const base = mix(GOLD, pal(((ang + Math.PI) / (Math.PI * 2)) * (PAL.length - 1)), m);
+                const c2 = mix(GOLD, pal(((ang + Math.PI) / (Math.PI * 2)) * (PAL.length - 1) + 1.3), m), c3 = mix(GOLD, pal(((ang + Math.PI) / (Math.PI * 2)) * (PAL.length - 1) + 2.6), m);
+                const g = cx.createLinearGradient(head.x, head.y, tail.x + .001, tail.y);
+                g.addColorStop(0, 'rgb(' + base + ')'); g.addColorStop(.5, 'rgba(' + c2 + ',.9)'); g.addColorStop(1, 'rgba(' + c3 + ',.35)');
+                cx.globalAlpha = vis; cx.fillStyle = Math.hypot(head.x - tail.x, head.y - tail.y) < 3 ? 'rgb(' + base + ')' : g; cx.shadowColor = 'rgba(' + base + ',' + (.25 + .35 * m).toFixed(2) + ')'; cx.shadowBlur = 10 + 8 * m;
+                cx.beginPath();
+                let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+                for (let i = 0; i < N; i++) {
+                    const a = pts[i], b = pts[Math.min(N - 1, i + 1)];
+                    const ra = Math.max(.7, R * Math.pow(1 - i / N, .8)), rb = Math.max(.7, R * Math.pow(1 - Math.min(N - 1, i + 1) / N, .8));
+                    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 1.4));
+                    for (let s = 0; s < steps; s++) { const t = s / steps, x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t, r = ra + (rb - ra) * t; cx.moveTo(x + r, y); cx.arc(x, y, r, 0, 6.2832) }
+                    x0 = Math.min(x0, a.x); y0 = Math.min(y0, a.y); x1 = Math.max(x1, a.x); y1 = Math.max(y1, a.y)
+                }
+                cx.fill(); cx.shadowBlur = 0; cx.globalAlpha = 1;
+                const pad = R + 34; box = [x0 - pad, y0 - pad, x1 - x0 + pad * 2, y1 - y0 + pad * 2]
+            }
+
+            function wake() { if (!running) { running = true; requestAnimationFrame(tick) } }
+            addEventListener('pointermove', e => {
+                tx = e.clientX; ty = e.clientY;
+                if (!seen) { seen = true; for (let i = 0; i < N; i++) pts.push({ x: tx, y: ty }) }
+                tvis = 1; wake()
+            }, { passive: true });
+            document.documentElement.addEventListener('mouseleave', () => { tvis = 0; wake() });
+            document.addEventListener('pointerover', e => { const h = !!(e.target.closest && e.target.closest('a,button,.pc,.acc h4,.nav,.dock,.ap,[role="link"]')); if (h !== hot) { hot = h; wake() } });
+            addEventListener('resize', size); size()
         })();
     </script>
 </body>
