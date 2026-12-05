@@ -3004,12 +3004,22 @@
         @media (max-width: 760px) {
             .flipcal { display: none }
             .nav { max-width: calc(100vw - 20px); box-sizing: border-box }
-            .nav.open .nm { display: none }
-            .nav.open .nl { max-width: calc(100vw - 92px); margin-left: 10px; gap: 12px; font-size: 13px; overflow-x: auto; scrollbar-width: none }
+            .nav.open .nm { max-width: 0; opacity: 0; margin-left: 0 }
+            .nl { gap: 12px; font-size: 13px }
+            .nav.open .nl { margin-left: 10px; overflow-x: auto; scrollbar-width: none }
             .nav.open .nl::-webkit-scrollbar { display: none }
             .nl a { font-size: 13px }
             .nl .ct { padding: 8px 13px }
         }
+
+        /* ===== nav open / close: every part animates together, same timing and easing both ways ===== */
+        .nav { --nt: .55s; --ne: cubic-bezier(.65, 0, .35, 1);
+            transition: opacity .6s ease, background .4s, color .4s, border-color .4s, padding var(--nt) var(--ne) }
+        .nav .nm { max-width: var(--nmw, 220px); overflow: hidden;
+            transition: max-width var(--nt) var(--ne), opacity var(--nt) ease, margin var(--nt) var(--ne) }
+        .nl { transition: max-width var(--nt) var(--ne), opacity var(--nt) ease, margin var(--nt) var(--ne) }
+        .nav.open .nl { max-width: min(var(--nlw, 560px), calc(100vw - 92px)) }   /* real content width, so there is no dead time */
+        .nav .dts { transition: opacity var(--nt) ease, margin var(--nt) var(--ne), flex-basis var(--nt) var(--ne), width var(--nt) var(--ne) }
     </style>
 </head>
 
@@ -3529,11 +3539,13 @@
         const nv = $('nav'), dk = $('dock'), cb = $('cb'), ft = $('contact'), pageEl = $('page');
         /* desktop: opens on mouse hover, closes when the pointer leaves (small delay avoids flicker) */
         let navT;
+        const nlEl = nv.querySelector('.nl'), nmEl = nv.querySelector('.nm'), sizeNav = () => { nv.style.setProperty('--nlw', (nlEl.scrollWidth + 1) + 'px'); nv.style.setProperty('--nmw', (nmEl.scrollWidth + 1) + 'px') };   // exact menu width, so open and close animate evenly
+        sizeNav(); addEventListener('resize', sizeNav); document.fonts && document.fonts.ready.then(sizeNav);
         const canHover = matchMedia('(hover: hover) and (pointer: fine)');   // touch phones/tablets: tap only, never the hover handlers
-        nv.addEventListener('mouseenter', () => { if (!canHover.matches) return; clearTimeout(navT); nv.classList.add('open') });
+        nv.addEventListener('mouseenter', () => { if (!canHover.matches) return; clearTimeout(navT); sizeNav(); nv.classList.add('open') });
         nv.addEventListener('mouseleave', () => { if (!canHover.matches) return; navT = setTimeout(() => nv.classList.remove('open'), 250) });
         /* touch screens have no hover, so tap still toggles there */
-        nv.addEventListener('click', e => { if (e.target.closest('a')) nv.classList.remove('open'); else if (!canHover.matches) nv.classList.toggle('open') });
+        nv.addEventListener('click', e => { if (e.target.closest('a')) nv.classList.remove('open'); else if (!canHover.matches) { sizeNav(); nv.classList.toggle('open') } });
         addEventListener('scroll', () => { if (!canHover.matches) nv.classList.remove('open') }, { passive: true });   // tidy: close the menu when a touch user scrolls
         document.addEventListener('click', e => { if (!nv.contains(e.target)) nv.classList.remove('open') });
 
